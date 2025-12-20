@@ -1,0 +1,13 @@
+{
+  "name": "powerbank-visualizer",
+  "version": "1.0.0",
+  "description": "Interactive 3D size comparison tool for power banks",
+  "scripts": {
+    "start": "npx http-server . -p 8080 -o",
+    "serve": "npx http-server . -p 8080"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC"
+}
+

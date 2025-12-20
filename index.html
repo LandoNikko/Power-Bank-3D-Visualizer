@@ -3,7 +3,10 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=yes" />
-  <meta name="description" content="Interactive 3D size comparison tool for power banks with real-world scale references">
+  <meta name="description" content="3D Product Size Visualizer">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
   <title>Power Bank Visualizer</title>
   <link href="https://cdn.jsdelivr.net/npm/remixicon@4.0.0/fonts/remixicon.css" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
@@ -13,8 +16,8 @@
   <header>
     <div class="header-content">
       <div class="header-text">
-        <h1>Power Banks 3D Visualizer</h1>
-        <p>Size comparison of power banks.</p>
+        <h1 id="logo-title" class="logo-clickable">3D Product Size Visualizer</h1>
+        <p>For power banks (at the moment)</p>
       </div>
       <a href="https://github.com/LandoNikko/Power-Bank-3D-Visualizer" target="_blank" rel="noopener noreferrer" class="github-button" title="View on GitHub">
         <i class="ri-github-fill"></i>
@@ -28,16 +31,20 @@
       <div class="panel controls">
         <h2>Controls</h2>
         <div class="controls">
-          <label>Scale&nbsp;<span id="scaleVal">0.05</span></label>
-          <input id="scale" type="range" min="0.03" max="0.12" step="0.005" value="0.05" />
-          <button id="reset">Reset camera</button>
-          <button id="toggleEdit">Edit Mode</button>
-          <button id="reloadData">Reload Data</button>
-          <label><input id="toggleGrid" type="checkbox" checked /> Grid</label>
-          <label><input id="toggleAxes" type="checkbox" /> Axes</label>
-          <label><input id="toggleTransform" type="checkbox" /> Transform</label>
-          <label><input id="toggleLabels" type="checkbox" checked /> Labels</label>
-          <label><input id="toggleBanana" type="checkbox" /> Banana</label>
+          <div class="slider-wrapper">
+            <label>Scale</label>
+            <input id="scale" type="range" min="0.03" max="0.12" step="0.005" value="0.05" />
+            <span id="scaleVal">0.05</span>
+          </div>
+          <div class="button-group">
+            <button id="reset">Reset camera</button>
+            <button id="reloadData">Reload Data</button>
+          </div>
+          <label class="checkbox-item"><input id="toggleGrid" type="checkbox" checked /> Grid</label>
+          <label class="checkbox-item"><input id="toggleAxes" type="checkbox" /> Axis</label>
+          <label class="checkbox-item"><input id="toggleTransform" type="checkbox" /> Transform</label>
+          <label class="checkbox-item"><input id="toggleLabels" type="checkbox" checked /> Labels</label>
+          <label class="checkbox-item"><input id="toggleBanana" type="checkbox" /> Banana</label>
         </div>
       </div>
 
@@ -156,14 +163,29 @@
     </aside>
   </div>
 
-  <footer>
-    <div class="badge">Units: millimeters (mm). Y axis = thickness.</div>
-    <div class="badge">Drag = orbit • Scroll/Pinch = zoom • Right-drag = pan</div>
-    <div class="badge">Transform: T = translate • R = rotate • S = scale • G = reset • ESC = exit</div>
-    <div class="badge">Use dropdown to add products from database</div>
-  </footer>
-
   <!-- 3D Application Script -->
-  <script type="module" src="script.js"></script>
+  <script>
+    // Cache-busting: Add timestamp to prevent caching
+    (function() {
+      const timestamp = new Date().getTime();
+      const cssLink = document.querySelector('link[href="styles.css"]');
+      if (cssLink) cssLink.href = `styles.css?v=${timestamp}`;
+      
+      const script = document.createElement('script');
+      script.type = 'module';
+      script.src = `script.js?v=${timestamp}`;
+      document.body.appendChild(script);
+    })();
+    
+    // Make logo clickable to refresh page
+    document.addEventListener('DOMContentLoaded', () => {
+      const logoTitle = document.getElementById('logo-title');
+      if (logoTitle) {
+        logoTitle.addEventListener('click', () => {
+          window.location.reload(true);
+        });
+      }
+    });
+  </script>
 </body>
 </html>

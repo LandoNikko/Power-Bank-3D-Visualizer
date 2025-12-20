@@ -1174,6 +1174,74 @@ function initializeEventListeners() {
   if (prevBtn) prevBtn.addEventListener('click', prevModel, { passive: true });
   if (nextBtn) nextBtn.addEventListener('click', nextModel, { passive: true });
 
+  const sidebarToggle = document.getElementById('sidebarToggle');
+  const sidebar = document.getElementById('sidebar');
+  const sidebarOverlay = document.getElementById('sidebarOverlay');
+  
+  function updateToggleText(isOpen) {
+    const toggleText = sidebarToggle?.querySelector('.sidebar-toggle-text');
+    if (toggleText) {
+      toggleText.textContent = isOpen ? 'Hide Panel' : 'Show Panel';
+    }
+  }
+  
+  function toggleSidebar(e) {
+    if (e) {
+      e.stopPropagation();
+    }
+    if (sidebar) {
+      const isActive = sidebar.classList.toggle('active');
+      document.body.style.overflow = isActive ? 'hidden' : '';
+      updateToggleText(isActive);
+    }
+  }
+  
+  function closeSidebar(e) {
+    if (e) {
+      e.stopPropagation();
+    }
+    if (sidebar) {
+      sidebar.classList.remove('active');
+      document.body.style.overflow = '';
+      updateToggleText(false);
+    }
+  }
+  
+  if (sidebarToggle) {
+    sidebarToggle.addEventListener('click', toggleSidebar, { passive: true });
+  }
+  
+  function setupHeaderClickHandler() {
+    const header = document.querySelector('header');
+    if (header && window.innerWidth <= 960) {
+      header.addEventListener('click', (e) => {
+        if (sidebar?.classList.contains('active') && 
+            !e.target.closest('.github-button') && 
+            !e.target.closest('.logo-clickable') &&
+            !e.target.closest('.header-text')) {
+          closeSidebar(e);
+        }
+      }, { passive: true });
+    }
+  }
+  
+  setupHeaderClickHandler();
+  
+  window.addEventListener('resize', () => {
+    if (window.innerWidth > 960) {
+      closeSidebar();
+    } else {
+      setupHeaderClickHandler();
+    }
+  }, { passive: true });
+  
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && sidebar?.classList.contains('active')) {
+      closeSidebar();
+    }
+  }, { passive: true });
+}
+
 document.addEventListener('keydown', (e) => {
   if (e.key === 'ArrowLeft') {
     e.preventDefault();
@@ -1536,7 +1604,6 @@ webgl.setAnimationLoop(() => {
   webgl.render(scene, camera);
   labelRenderer.render(scene, camera);
 });
-}
 
 } catch (error) {
   if (sceneEl) {

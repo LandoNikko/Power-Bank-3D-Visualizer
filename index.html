@@ -19,13 +19,20 @@
         <h1 id="logo-title" class="logo-clickable">3D Product Size Visualizer</h1>
         <p>For power banks (at the moment)</p>
       </div>
-      <a href="https://github.com/LandoNikko/Power-Bank-3D-Visualizer" target="_blank" rel="noopener noreferrer" class="github-button" title="View on GitHub">
-        <i class="ri-github-fill"></i>
-      </a>
+      <div class="header-actions">
+        <a href="https://github.com/LandoNikko/Power-Bank-3D-Visualizer" target="_blank" rel="noopener noreferrer" class="github-button" title="View on GitHub">
+          <i class="ri-github-fill"></i>
+        </a>
+        <button id="sidebarToggle" class="sidebar-toggle" aria-label="Toggle sidebar">
+          <i class="ri-menu-line"></i>
+          <span class="sidebar-toggle-text">Show Panel</span>
+        </button>
+      </div>
     </div>
   </header>
 
   <div id="wrap">
+    <div id="sidebarOverlay" class="sidebar-overlay"></div>
     <div id="scene"></div>
     <aside id="sidebar">
       <div class="panel controls">

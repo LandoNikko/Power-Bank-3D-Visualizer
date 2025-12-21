@@ -679,12 +679,15 @@ header p {
   appearance: none;
   background: transparent;
   cursor: pointer;
+  border: none;
+  outline: none;
 }
 
 .controls input[type="range"]::-webkit-slider-track {
   background: var(--bg-strong);
   height: 4px;
   border-radius: 2px;
+  border: none;
 }
 
 .controls input[type="range"]::-webkit-slider-thumb {
@@ -697,12 +700,20 @@ header p {
   border: 2px solid var(--bg);
   cursor: pointer;
   margin-top: -6px;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.1);
+}
+
+.controls input[type="range"]::-webkit-slider-runnable-track {
+  background: var(--bg-strong);
+  height: 4px;
+  border-radius: 2px;
 }
 
 .controls input[type="range"]::-moz-range-track {
   background: var(--bg-strong);
   height: 4px;
   border-radius: 2px;
+  border: none;
 }
 
 .controls input[type="range"]::-moz-range-thumb {
@@ -712,12 +723,25 @@ header p {
   border-radius: 50%;
   border: 2px solid var(--bg);
   cursor: pointer;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.1);
 }
 
 .controls input[type="range"]::-moz-range-progress {
   background: var(--accent);
   height: 4px;
   border-radius: 2px;
+}
+
+.controls input[type="range"]:focus {
+  outline: none;
+}
+
+.controls input[type="range"]:focus::-webkit-slider-thumb {
+  box-shadow: 0 0 0 2px var(--accent-glow);
+}
+
+.controls input[type="range"]:focus::-moz-range-thumb {
+  box-shadow: 0 0 0 2px var(--accent-glow);
 }
 
 .custom-dropdown {

@@ -265,21 +265,20 @@ function initializeThreeJS() {
   dir.position.set(40, 80, 60);
   scene.add(dir);
 
-  const groundGeo = new THREE.PlaneGeometry(500, 500);
-  const groundMat = new THREE.MeshStandardMaterial({ 
+  const groundGeo = new THREE.PlaneGeometry(300, 300);
+  const groundMat = new THREE.MeshBasicMaterial({ 
     color: getCSSColor('--ground'), 
-    metalness: 0.1, roughness: 0.95, side: THREE.DoubleSide 
+    side: THREE.DoubleSide 
   });
   ground = new THREE.Mesh(groundGeo, groundMat);
   ground.rotation.x = -Math.PI / 2;
-  ground.receiveShadow = true;
   scene.add(ground);
 
   const gridPrimary = getCSSColor('--grid-primary');
   const gridSecondary = getCSSColor('--grid-secondary');
   grid = new THREE.GridHelper(300, 30, gridPrimary, gridSecondary);
   (Array.isArray(grid.material) ? grid.material : [grid.material]).forEach(m => {
-    m.opacity = 0.25;
+    m.opacity = 0.6;
     m.transparent = true;
   });
   scene.add(grid);
@@ -590,26 +589,47 @@ function updateLabelVisibility(group, visible) {
 }
 
 async function buildCurrentModel() {
-  if (currentGroup) {
-    persistentTransform.position = { ...currentGroup.position };
-    persistentTransform.rotation = { ...currentGroup.rotation };
-    persistentTransform.scale = { ...currentGroup.scale };
-    cleanupGroup(currentGroup);
-  }
-  
-  cleanupGroup(phoneGroup);
-  const bananaWasVisible = bananaGroup?.visible ?? false;
-  cleanupGroup(bananaGroup);
-  bananaGroup = null;
-
-  if (products.length === 0 || currentModelIndex >= products.length) {
-    currentGroup = null;
+  try {
+    if (products.length === 0) {
+      if (currentGroup) {
+        cleanupGroup(currentGroup);
+        currentGroup = null;
+      }
+      cleanupGroup(phoneGroup);
+      phoneGroup = null;
+      const bananaWasVisible = bananaGroup?.visible ?? false;
+      cleanupGroup(bananaGroup);
+      bananaGroup = null;
+      return;
+    }
+    
+    currentModelIndex = clamp(currentModelIndex, 0, products.length - 1);
+    
+    if (currentGroup) {
+      persistentTransform.position = { ...currentGroup.position };
+      persistentTransform.rotation = { ...currentGroup.rotation };
+      persistentTransform.scale = { ...currentGroup.scale };
+      cleanupGroup(currentGroup);
+      currentGroup = null;
+    }
+    
+    cleanupGroup(phoneGroup);
     phoneGroup = null;
+    const bananaWasVisible = bananaGroup?.visible ?? false;
+    cleanupGroup(bananaGroup);
     bananaGroup = null;
-    return;
-  }
 
-  const p = products[currentModelIndex];
+    if (products.length === 0 || currentModelIndex >= products.length) {
+      currentModelIndex = 0;
+      if (products.length === 0) {
+        return;
+      }
+    }
+
+    const p = products[currentModelIndex];
+    if (!p) {
+      return;
+    }
   const phoneHeight = phoneData.H * scale;
   phoneGroup = new THREE.Group();
 
@@ -645,10 +665,18 @@ async function buildCurrentModel() {
 
   const toggleBanana = getElement('toggleBanana');
   if (toggleBanana?.checked) {
-    await createBanana();
-    if (bananaGroup && !bananaWasVisible) {
-      bananaGroup.visible = false;
+    try {
+      await createBanana();
+      if (bananaGroup && !bananaWasVisible) {
+        bananaGroup.visible = false;
+      }
+    } catch (bananaError) {
+      // Banana creation failed, continue without it
     }
+  }
+
+  if (!p || currentModelIndex >= products.length) {
+    return;
   }
 
   const height = p.H * scale;
@@ -671,12 +699,15 @@ async function buildCurrentModel() {
   mesh.userData = { geometryKey: geomKey, materialKey: matKey };
   mesh.scale.setScalar(scale);
   mesh.position.y = height / 2;
+  mesh.visible = true;
 
   currentGroup = new THREE.Group();
   currentGroup.add(mesh);
+  currentGroup.visible = true;
 
   const label = makeLabel(p.model, `${p.L.toFixed(1)} × ${p.W.toFixed(1)} × ${p.H.toFixed(1)} mm (L×W×H)`);
   label.position.set(0, height + 0.5, 0);
+  label.visible = true;
   currentGroup.add(label);
   
   const toggleLabels = getElement('toggleLabels');
@@ -684,19 +715,59 @@ async function buildCurrentModel() {
   updateLabelVisibility(currentGroup, labelsVisible);
   updateLabelVisibility(phoneGroup, labelsVisible);
 
-  currentGroup.position.set(persistentTransform.position.x, persistentTransform.position.y, persistentTransform.position.z);
-  currentGroup.rotation.set(persistentTransform.rotation.x, persistentTransform.rotation.y, persistentTransform.rotation.z);
-  currentGroup.scale.set(persistentTransform.scale.x, persistentTransform.scale.y, persistentTransform.scale.z);
+  const posX = isNaN(persistentTransform.position.x) ? 0 : persistentTransform.position.x;
+  const posY = isNaN(persistentTransform.position.y) ? 0 : persistentTransform.position.y;
+  const posZ = isNaN(persistentTransform.position.z) ? 0 : persistentTransform.position.z;
+  const rotX = isNaN(persistentTransform.rotation.x) ? 0 : persistentTransform.rotation.x;
+  const rotY = isNaN(persistentTransform.rotation.y) ? 0 : persistentTransform.rotation.y;
+  const rotZ = isNaN(persistentTransform.rotation.z) ? 0 : persistentTransform.rotation.z;
+  const scaleX = isNaN(persistentTransform.scale.x) || persistentTransform.scale.x === 0 ? 1 : persistentTransform.scale.x;
+  const scaleY = isNaN(persistentTransform.scale.y) || persistentTransform.scale.y === 0 ? 1 : persistentTransform.scale.y;
+  const scaleZ = isNaN(persistentTransform.scale.z) || persistentTransform.scale.z === 0 ? 1 : persistentTransform.scale.z;
+  
+  currentGroup.position.set(posX, posY, posZ);
+  currentGroup.rotation.set(rotX, rotY, rotZ);
+  currentGroup.scale.set(scaleX, scaleY, scaleZ);
+  
   scene.add(currentGroup);
   
+  if (!scene.children.includes(currentGroup)) {
+    scene.add(currentGroup);
+  }
+  
   const toggleTransform = getElement('toggleTransform');
-  if (toggleTransform?.checked) {
+  if (toggleTransform?.checked && currentGroup) {
     transformControls.attach(currentGroup);
     transformControls.visible = true;
     enableShiftTracking();
   }
   
   renderLegend();
+  } catch (error) {
+    if (products.length > 0 && currentModelIndex < products.length) {
+      const p = products[currentModelIndex];
+      if (p && !currentGroup) {
+        const height = p.H * scale;
+        const geom = getOrCreateGeometry(`powerbank_${p.W}_${p.H}_${p.L}`, () => {
+          const w = isNaN(p.W) || p.W <= 0 ? 65.0 : p.W;
+          const h = isNaN(p.H) || p.H <= 0 ? 15.0 : p.H;
+          const l = isNaN(p.L) || p.L <= 0 ? 103.0 : p.L;
+          return new THREE.BoxGeometry(w, h, l);
+        });
+        const mat = getOrCreateMaterial(`powerbank_${p.color}`, () => new THREE.MeshStandardMaterial({ 
+          color: new THREE.Color(p.color), 
+          roughness: 0.35, 
+          metalness: 0.2 
+        }));
+        const mesh = new THREE.Mesh(geom, mat);
+        mesh.scale.setScalar(scale);
+        mesh.position.y = height / 2;
+        currentGroup = new THREE.Group();
+        currentGroup.add(mesh);
+        scene.add(currentGroup);
+      }
+    }
+  }
 }
 
 function sortProducts(productList) {
@@ -704,11 +775,11 @@ function sortProducts(productList) {
     const aVal = a[currentSortValue];
     const bVal = b[currentSortValue];
     if (typeof aVal === 'number' && typeof bVal === 'number') {
-      return sortDescending ? bVal - aVal : aVal - bVal;
+      return sortDescending ? aVal - bVal : bVal - aVal;
     }
     return sortDescending ? 
-      String(bVal).localeCompare(String(aVal)) : 
-      String(aVal).localeCompare(String(bVal));
+      String(aVal).localeCompare(String(bVal)) : 
+      String(bVal).localeCompare(String(aVal));
   });
 }
 
@@ -744,7 +815,6 @@ function navigateModel(direction) {
   
   products[currentModelIndex] = { ...newProduct, id: nextId++, color: getNextAvailableColor() };
   buildCurrentModel();
-  renderLegend();
 }
 
 function nextModel() {
@@ -819,8 +889,11 @@ function addFromDatabase(productId) {
    
    if (products.length === 0) {
      currentModelIndex = 0;
+     // Only clear scene if webgl canvas doesn't exist
      const sceneEl = getElement('scene');
-     sceneEl.innerHTML = '<div style="color: #5eead4; padding: 20px; text-align: center;"><h3>No Products Selected</h3><p>Use the dropdown to add power banks from the database.</p></div>';
+     if (sceneEl && !sceneEl.querySelector('canvas')) {
+       sceneEl.innerHTML = '<div style="color: #5eead4; padding: 20px; text-align: center;"><h3>No Products Selected</h3><p>Use the dropdown to add power banks from the database.</p></div>';
+     }
   } else {
      currentModelIndex = clamp(currentModelIndex, 0, products.length - 1);
      buildCurrentModel();
@@ -917,6 +990,9 @@ function togglePin(productId) {
     pinnedProducts.add(productId);
   }
   renderLegend();
+  if (products.length > 0 && currentModelIndex < products.length && !currentGroup) {
+    buildCurrentModel();
+  }
 }
 
 function renderLegend() {
@@ -1085,7 +1161,6 @@ function handleLegendItemClick(e, container) {
   }
   
   buildCurrentModel();
-  renderLegend();
 }
 
 let legendEventDelegationSetup = false;
@@ -1134,7 +1209,7 @@ async function initializeApp() {
     syncInitialStates();
     renderLegend();
     if (products.length > 0) {
-      buildCurrentModel();
+      await buildCurrentModel();
     } else {
       sceneEl.innerHTML = '<div style="color: #5eead4; padding: 20px; text-align: center;"><h3>Ready to Start</h3><p>Use the dropdown above to add power banks from the database.</p></div>';
     }

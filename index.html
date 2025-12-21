@@ -48,10 +48,11 @@
             <button id="reloadData">Reload Data</button>
           </div>
           <label class="checkbox-item"><input id="toggleGrid" type="checkbox" checked /> Grid</label>
-          <label class="checkbox-item"><input id="toggleAxes" type="checkbox" /> Axis</label>
-          <label class="checkbox-item"><input id="toggleTransform" type="checkbox" /> Transform</label>
           <label class="checkbox-item"><input id="toggleLabels" type="checkbox" checked /> Labels</label>
           <label class="checkbox-item"><input id="toggleBanana" type="checkbox" /> Banana</label>
+          <label class="checkbox-item"><input id="toggleTransform" type="checkbox" /> Move Product</label>
+          <label class="checkbox-item"><input id="toggleRotate" type="checkbox" /> Rotate Product</label>
+
         </div>
       </div>
 
@@ -75,15 +76,15 @@
               <div class="dimensions">
                 <div class="dimension-row">
                   <span class="dimension-label">L:</span>
-                  <span class="dimension-value">149.6</span>
+                  <span class="dimension-value">149.6mm</span>
                 </div>
                 <div class="dimension-row">
                   <span class="dimension-label">W:</span>
-                  <span class="dimension-value">71.5</span>
+                  <span class="dimension-value">71.5mm</span>
                 </div>
                 <div class="dimension-row">
                   <span class="dimension-label">H:</span>
-                  <span class="dimension-value">8.25</span>
+                  <span class="dimension-value">8.25mm</span>
                 </div>
               </div>
               <div class="phone-separator"></div>
@@ -136,12 +137,15 @@
       </div>
 
       <div class="panel legend">
-        <h2>Legend & Specs</h2>
+        <h2>Product List</h2>
         <div class="controls sort-controls">
           <label>Sort By</label>
           <div class="sort-right">
             <div class="custom-dropdown">
-              <div id="sortBy" class="dropdown-selected">Height (H) ↓</div>
+              <div id="sortBy" class="dropdown-selected">
+                <span class="dropdown-selected-text">Height (H) ↓</span>
+                <span class="dropdown-separator"></span>
+              </div>
               <div id="sortOptions" class="dropdown-options">
                 <div data-value="L"><span>Length (L)</span><span>↓</span></div>
                 <div data-value="W"><span>Width (W)</span><span>↓</span></div>

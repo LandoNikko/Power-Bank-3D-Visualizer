@@ -8,7 +8,6 @@ try {
 
 let products = [];
 
-// Embedded CSV data (fallback for file:// protocol)
 const EMBEDDED_CSV_DATA = `brand-name,product-name,L,W,H,mAh
 WEKOME,WP‑289,103.0,65.0,19.8,10000
 WEKOME,WP‑331,105.0,67.0,19.0,10000
@@ -19,7 +18,6 @@ WEKOME,WP‑80,102.0,65.0,11.0,5000
 WEKOME,WP‑38,120.1,67.0,22.0,20000
 WEKOME,WP‑67,105.0,65.7,15.2,10000`;
 
-// Data source configuration
 const DATA_CONFIG = {
   sheetsId: '1ybkqmETU1bS8agLSlLA5-t_jrCpcQv6dfQrJFeP4CNs',
   sheetsRange: 'Sheet1!A:F',
@@ -154,7 +152,6 @@ let currentSortValue = 'H';
 let resizeTimeout;
 let currentPhoneIndex;
 
-// Phone presets for size comparison
 const phonePresets = {
   iphone16: { L: 147.6, W: 71.6, H: 7.8, name: 'iPhone 16', brand: 'Apple standard smartphone' },
   iphone16pro: { L: 149.6, W: 71.5, H: 8.25, name: 'iPhone 16 Pro', brand: 'Apple flagship smartphone' },
@@ -446,9 +443,9 @@ function updatePhoneData(presetKey) {
     if (phoneName) phoneName.textContent = preset.name;
     if (phoneBrand) phoneBrand.textContent = preset.brand;
     if (dimensionValues.length >= 3) {
-      dimensionValues[0].textContent = preset.L;
-      dimensionValues[1].textContent = preset.W;
-      dimensionValues[2].textContent = preset.H;
+      dimensionValues[0].textContent = `${preset.L}mm`;
+      dimensionValues[1].textContent = `${preset.W}mm`;
+      dimensionValues[2].textContent = `${preset.H}mm`;
     }
     updatePhoneSwatch(preset.L, preset.W);
   }
@@ -736,10 +733,19 @@ async function buildCurrentModel() {
   }
   
   const toggleTransform = getElement('toggleTransform');
-  if (toggleTransform?.checked && currentGroup) {
-    transformControls.attach(currentGroup);
-    transformControls.visible = true;
-    enableShiftTracking();
+  const toggleRotate = getElement('toggleRotate');
+  if (currentGroup) {
+    if (toggleTransform?.checked) {
+      transformControls.attach(currentGroup);
+      transformControls.setMode('translate');
+      transformControls.visible = true;
+      enableShiftTracking();
+    } else if (toggleRotate?.checked) {
+      transformControls.attach(currentGroup);
+      transformControls.setMode('rotate');
+      transformControls.visible = true;
+      enableShiftTracking();
+    }
   }
   
   renderLegend();
@@ -804,7 +810,13 @@ function navigateModel(direction) {
   const currentProduct = products[currentModelIndex];
   if (!currentProduct) return;
   
-  const sortedDatabaseProducts = getSortedDatabaseProducts();
+  let sortedDatabaseProducts = getSortedDatabaseProducts();
+  
+  if (currentTab === 'pinned') {
+    sortedDatabaseProducts = sortedDatabaseProducts.filter(p => pinnedProducts.has(p.id));
+    if (sortedDatabaseProducts.length === 0) return;
+  }
+  
   const currentDbIndex = sortedDatabaseProducts.findIndex(p => productsMatch(p, currentProduct));
   if (currentDbIndex === -1) return;
   
@@ -815,6 +827,7 @@ function navigateModel(direction) {
   
   products[currentModelIndex] = { ...newProduct, id: nextId++, color: getNextAvailableColor() };
   buildCurrentModel();
+  renderLegend();
 }
 
 function nextModel() {
@@ -959,7 +972,6 @@ let legendAll, legendPinned;
 let pinnedProducts = new Set(); // Track pinned product IDs
 let currentTab = 'all';
 
-// Tab switching functionality
 function switchTab(tabName) {
   currentTab = tabName;
   
@@ -982,7 +994,6 @@ function switchTab(tabName) {
     });
   });
 
-// Toggle pin status
 function togglePin(productId) {
   if (pinnedProducts.has(productId)) {
     pinnedProducts.delete(productId);
@@ -1112,7 +1123,7 @@ function renderLegend() {
     emptyPinnedMessage.innerHTML = `
       <div style="text-align: center; padding: 20px; color: var(--muted);">
         <div style="font-size: 24px; margin-bottom: 8px;"><i class="ri-star-line"></i></div>
-        <div>No pinned power banks</div>
+        <div>No pinned products</div>
         <div style="font-size: 10px; margin-top: 4px;">Pin items from the "All" tab to save them here</div>
       </div>
     `;
@@ -1195,7 +1206,6 @@ function syncInitialStates() {
   const gridVisible = getElement('toggleGrid').checked;
   grid.visible = gridVisible;
   ground.visible = gridVisible;
-  axes.visible = getElement('toggleAxes').checked;
   
   updateGridPosition();
   
@@ -1244,6 +1254,8 @@ async function initializeApp() {
   }
   
   initializeEventListeners();
+  setupPhoneDropdownToggle();
+  setupCustomDropdownToggle();
 }
 
 if (document.readyState === 'loading') {
@@ -1336,11 +1348,33 @@ document.addEventListener('keydown', (e) => {
   } else if (transformControls.visible) {
     if (e.key === 't' || e.key === 'T' || e.key === 'w' || e.key === 'W') {
       e.preventDefault();
-      transformControls.setMode('translate');
+      const toggleTransform = getElement('toggleTransform');
+      const toggleRotate = getElement('toggleRotate');
+      if (toggleTransform && currentGroup) {
+        toggleTransform.checked = true;
+        if (toggleRotate) toggleRotate.checked = false;
+        transformControls.attach(currentGroup);
+        transformControls.setMode('translate');
+        transformControls.visible = true;
+        enableShiftTracking();
+      } else {
+        transformControls.setMode('translate');
+      }
       updateRotationSnap();
     } else if (e.key === 'r' || e.key === 'R') {
       e.preventDefault();
-      transformControls.setMode('rotate');
+      const toggleRotate = getElement('toggleRotate');
+      const toggleTransform = getElement('toggleTransform');
+      if (toggleRotate && currentGroup) {
+        toggleRotate.checked = true;
+        if (toggleTransform) toggleTransform.checked = false;
+        transformControls.attach(currentGroup);
+        transformControls.setMode('rotate');
+        transformControls.visible = true;
+        enableShiftTracking();
+      } else {
+        transformControls.setMode('rotate');
+      }
       updateRotationSnap();
     } else if (e.key === 's' || e.key === 'S') {
       e.preventDefault();
@@ -1349,7 +1383,9 @@ document.addEventListener('keydown', (e) => {
     } else if (e.key === 'Escape') {
       e.preventDefault();
       const toggleTransform = getElement('toggleTransform');
+      const toggleRotate = getElement('toggleRotate');
       if (toggleTransform) toggleTransform.checked = false;
+      if (toggleRotate) toggleRotate.checked = false;
       transformControls.detach();
       transformControls.visible = false;
       disableShiftTracking();
@@ -1385,7 +1421,6 @@ scaleInput.addEventListener('input', () => {
   }, 100);
 });
 
-// Initialize slider fill on load
 if (scaleInput) {
   updateSliderFill();
 }
@@ -1410,21 +1445,35 @@ if (toggleGrid) {
   }, { passive: true });
 }
 
-const toggleAxes = getElement('toggleAxes');
-if (toggleAxes) {
-  toggleAxes.addEventListener('change', (e) => {
-    axes.visible = e.target.checked;
-  }, { passive: true });
-}
-
 const toggleTransform = getElement('toggleTransform');
 if (toggleTransform) {
   toggleTransform.addEventListener('change', (e) => {
     if (e.target.checked && currentGroup) {
+      const toggleRotate = getElement('toggleRotate');
+      if (toggleRotate) toggleRotate.checked = false;
       transformControls.attach(currentGroup);
+      transformControls.setMode('translate');
       transformControls.visible = true;
       enableShiftTracking();
-    } else {
+    } else if (!getElement('toggleRotate')?.checked) {
+      transformControls.detach();
+      transformControls.visible = false;
+      disableShiftTracking();
+    }
+  }, { passive: true });
+}
+
+const toggleRotate = getElement('toggleRotate');
+if (toggleRotate) {
+  toggleRotate.addEventListener('change', (e) => {
+    if (e.target.checked && currentGroup) {
+      const toggleTransform = getElement('toggleTransform');
+      if (toggleTransform) toggleTransform.checked = false;
+      transformControls.attach(currentGroup);
+      transformControls.setMode('rotate');
+      transformControls.visible = true;
+      enableShiftTracking();
+    } else if (!getElement('toggleTransform')?.checked) {
       transformControls.detach();
       transformControls.visible = false;
       disableShiftTracking();
@@ -1520,10 +1569,21 @@ if (toggleBanana) {
         const labelSpan = clickedOption.querySelector('span:first-child');
         const arrowSpan = clickedOption.querySelector('span:last-child');
         if (labelSpan && arrowSpan) {
-          sortBySelected.textContent = `${labelSpan.textContent} ${arrowSpan.textContent}`;
+          const selectedText = sortBySelected.querySelector('.dropdown-selected-text');
+          if (selectedText) {
+            selectedText.textContent = `${labelSpan.textContent} ${arrowSpan.textContent}`;
+          } else {
+            sortBySelected.textContent = `${labelSpan.textContent} ${arrowSpan.textContent}`;
+          }
         }
         
         renderLegend();
+        
+        // Close dropdown on mobile after selection
+        const customDropdown = sortOptions.closest('.custom-dropdown');
+        if (customDropdown && window.matchMedia('(max-width: 60rem)').matches) {
+          customDropdown.classList.remove('active');
+        }
       }
     }, { passive: true });
   }
@@ -1539,8 +1599,155 @@ if (phoneDropdownOptions) {
     } else if (value && value !== currentPhonePreset) {
       updatePhoneData(value);
     }
+    // Close dropdown on mobile after selection
+    const container = document.querySelector('.phone-dropdown-container');
+    if (container && window.matchMedia('(max-width: 60rem)').matches) {
+      container.classList.remove('active');
+    }
   }, { passive: true });
 }
+
+function setupPhoneDropdownToggle() {
+  const container = document.querySelector('.phone-dropdown-container');
+  if (!container) return;
+  
+  const phoneDropdown = container.querySelector('.phone-dropdown') || container.querySelector('#phoneInfo');
+  if (!phoneDropdown) return;
+  
+  // Remove old handlers if they exist
+  if (phoneDropdown._mobileToggleHandler) {
+    phoneDropdown.removeEventListener('click', phoneDropdown._mobileToggleHandler);
+    phoneDropdown.removeEventListener('touchend', phoneDropdown._mobileToggleHandler);
+  }
+  
+  const toggleHandler = (e) => {
+    // Only handle on mobile
+    if (!window.matchMedia('(max-width: 60rem)').matches) return;
+    
+    e.stopPropagation();
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    
+    // Close all other dropdowns first
+    document.querySelectorAll('.phone-dropdown-container.active, .custom-dropdown.active').forEach(el => {
+      if (el !== container) el.classList.remove('active');
+    });
+    
+    // Toggle this dropdown
+    const wasActive = container.classList.contains('active');
+    container.classList.toggle('active');
+    
+    // Force a reflow to ensure the class change takes effect
+    void container.offsetHeight;
+  };
+  
+    phoneDropdown._mobileToggleHandler = toggleHandler;
+    phoneDropdown.addEventListener('touchend', toggleHandler, { passive: false, capture: true });
+    phoneDropdown.addEventListener('click', toggleHandler, { passive: false, capture: true });
+}
+
+let phoneClickOutsideHandler = null;
+if (!phoneClickOutsideHandler) {
+  phoneClickOutsideHandler = (e) => {
+    if (window.matchMedia('(max-width: 60rem)').matches) {
+      const container = document.querySelector('.phone-dropdown-container');
+      if (!container) return;
+      
+      const phoneDropdown = container.querySelector('.phone-dropdown') || container.querySelector('#phoneInfo');
+      const phoneOptions = container.querySelector('.phone-dropdown-options');
+      
+      // Don't close if clicking on the dropdown trigger or options
+      if (phoneDropdown && (phoneDropdown.contains(e.target) || phoneDropdown === e.target)) {
+        return; // Let the toggle handler handle it
+      }
+      
+      if (phoneOptions && phoneOptions.contains(e.target)) {
+        return; // Don't close when clicking options
+      }
+      
+      // Close if clicking outside
+      if (container.classList.contains('active')) {
+        container.classList.remove('active');
+      }
+    }
+  };
+  // Use capture: false and delay to let toggle handler run first
+  setTimeout(() => {
+    document.addEventListener('click', phoneClickOutsideHandler, { passive: true, capture: false });
+  }, 0);
+}
+
+function setupCustomDropdownToggle() {
+  const customDropdowns = document.querySelectorAll('.custom-dropdown');
+  customDropdowns.forEach(dropdown => {
+    const dropdownSelected = dropdown.querySelector('.dropdown-selected');
+    if (!dropdownSelected) return;
+    
+    // Remove old handlers if they exist
+    if (dropdownSelected._mobileToggleHandler) {
+      dropdownSelected.removeEventListener('click', dropdownSelected._mobileToggleHandler);
+      dropdownSelected.removeEventListener('touchend', dropdownSelected._mobileToggleHandler);
+    }
+    
+    const toggleHandler = (e) => {
+      // Only handle on mobile
+      if (!window.matchMedia('(max-width: 60rem)').matches) return;
+      
+      e.stopPropagation();
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      
+      // Close all other dropdowns first
+      document.querySelectorAll('.phone-dropdown-container.active, .custom-dropdown.active').forEach(el => {
+        if (el !== dropdown) el.classList.remove('active');
+      });
+      
+      // Toggle this dropdown
+      dropdown.classList.toggle('active');
+      
+      // Force a reflow to ensure the class change takes effect
+      void dropdown.offsetHeight;
+    };
+    
+    dropdownSelected._mobileToggleHandler = toggleHandler;
+    dropdownSelected.addEventListener('touchend', toggleHandler, { passive: false, capture: true });
+    dropdownSelected.addEventListener('click', toggleHandler, { passive: false, capture: true });
+  });
+  
+  // Close dropdown when clicking outside on mobile
+  let customClickOutsideHandler = null;
+  if (!customClickOutsideHandler) {
+    customClickOutsideHandler = (e) => {
+      if (window.matchMedia('(max-width: 60rem)').matches) {
+        const customDropdowns = document.querySelectorAll('.custom-dropdown');
+        customDropdowns.forEach(dropdown => {
+          const dropdownSelected = dropdown.querySelector('.dropdown-selected');
+          const dropdownOptions = dropdown.querySelector('.dropdown-options');
+          
+          // Don't close if clicking on the dropdown trigger or options
+          if (dropdownSelected && (dropdownSelected.contains(e.target) || dropdownSelected === e.target)) {
+            return; // Let the toggle handler handle it
+          }
+          
+          if (dropdownOptions && dropdownOptions.contains(e.target)) {
+            return; // Don't close when clicking options
+          }
+          
+          // Close if clicking outside
+          if (dropdown.classList.contains('active')) {
+            dropdown.classList.remove('active');
+          }
+        });
+      }
+    };
+    // Use capture: false and delay to let toggle handler run first
+    setTimeout(() => {
+      document.addEventListener('click', customClickOutsideHandler, { passive: true, capture: false });
+    }, 0);
+  }
+}
+
+setupCustomDropdownToggle();
 
 let customPhoneCounter = 1;
 

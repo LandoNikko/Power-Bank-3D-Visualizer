@@ -1053,7 +1053,7 @@ footer {
   }
   
   #wrap { 
-    grid-template-columns: 1fr; 
+    grid-template-columns: 1fr !important; 
     grid-template-rows: 1fr;
     position: relative;
     width: 100%;
@@ -1084,10 +1084,14 @@ footer {
     padding-top: 1.5rem;
     padding-bottom: env(safe-area-inset-bottom, 0.75rem);
     box-sizing: border-box;
+    visibility: hidden;
+    pointer-events: none;
   }
   
   #sidebar.active {
     transform: translateY(0);
+    visibility: visible;
+    pointer-events: all;
   }
   
   .sidebar-overlay {
@@ -1246,7 +1250,7 @@ footer {
 }
 
 /* High zoom level support */
-@media (min-resolution: 2dppx) and (max-width: 80rem) {
+@media (min-resolution: 2dppx) and (max-width: 80rem) and (min-width: 60.01rem) {
   #wrap {
     grid-template-columns: 1fr min(18rem, 30vw);
   }

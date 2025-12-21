@@ -1183,6 +1183,15 @@ function syncInitialStates() {
   scale = parseFloat(scaleInput.value);
   scaleVal.textContent = scale.toFixed(3);
   
+  // Update slider fill for Chromium
+  if (scaleInput) {
+    const min = parseFloat(scaleInput.min) || 0.03;
+    const max = parseFloat(scaleInput.max) || 0.12;
+    const value = parseFloat(scaleInput.value) || min;
+    const percentage = ((value - min) / (max - min)) * 100;
+    scaleInput.style.setProperty('--slider-fill', `${percentage}%`);
+  }
+  
   const gridVisible = getElement('toggleGrid').checked;
   grid.visible = gridVisible;
   ground.visible = gridVisible;
@@ -1354,9 +1363,20 @@ document.addEventListener('keydown', (e) => {
 const scaleInput = getElement('scale');
 const scaleVal = getElement('scaleVal');
 let scaleUpdateTimeout;
+
+function updateSliderFill() {
+  if (!scaleInput) return;
+  const min = parseFloat(scaleInput.min) || 0.03;
+  const max = parseFloat(scaleInput.max) || 0.12;
+  const value = parseFloat(scaleInput.value) || min;
+  const percentage = ((value - min) / (max - min)) * 100;
+  scaleInput.style.setProperty('--slider-fill', `${percentage}%`);
+}
+
 scaleInput.addEventListener('input', () => {
   const newScale = parseFloat(scaleInput.value);
   scaleVal.textContent = newScale.toFixed(3);
+  updateSliderFill();
   
   clearTimeout(scaleUpdateTimeout);
   scaleUpdateTimeout = setTimeout(() => {
@@ -1364,6 +1384,11 @@ scaleInput.addEventListener('input', () => {
   buildCurrentModel();
   }, 100);
 });
+
+// Initialize slider fill on load
+if (scaleInput) {
+  updateSliderFill();
+}
 
 const resetBtn = getElement('reset');
 if (resetBtn) resetBtn.addEventListener('click', resetCamera, { passive: true });
